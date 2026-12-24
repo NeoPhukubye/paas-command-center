@@ -3,6 +3,7 @@
 from unittest.mock import patch
 from fastapi.testclient import TestClient
 
+from app.config import settings
 from app.main import app
 
 client = TestClient(app)
@@ -29,12 +30,25 @@ class TestDashboard:
         assert "/finance/transactions" in response.text
         assert "/growth/customers" in response.text
 
-    def test_health_check(self):
+    @patch("app.utils.helpers.get_connection")
+    @patch.multiple(settings, SNOWFLAKE_ACCOUNT="acct", SNOWFLAKE_USER="user", SNOWFLAKE_PASSWORD="pass")
+    def test_health_check_with_database(self, mock_get_connection):
         response = client.get("/health")
         assert response.status_code == 200
         data = response.json()
         assert data["status"] == "healthy"
         assert data["service"] == "paas-command-center"
+        mock_get_connection.assert_called_once()
+
+    @patch("app.utils.helpers.get_connection")
+    @patch.multiple(settings, SNOWFLAKE_ACCOUNT="")
+    def test_health_check_without_credentials(self, mock_get_connection):
+        response = client.get("/health")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["status"] == "degraded"
+        assert data["snowflake"]["connected"] is False
+        mock_get_connection.assert_not_called()
 
 
 # --- Ops Endpoints ---

@@ -253,6 +253,8 @@ class TestGenerateCustomerCrm:
                 assert row[5] <= 0.35
 
 
+# main() skips the setup when no account is configured.
+@patch.dict(os.environ, {"SNOWFLAKE_ACCOUNT": "test_account"})
 class TestMain:
     @patch("setup_db.get_connection")
     def test_main_calls_all_generators(self, mock_get_conn):
